@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Используется ТОЛЬКО по явному действию пользователя для скачивания/обновления моделей Whisper -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Запрашивается в рантайме при нажатии кнопки записи. Фоновой прослушки нет -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Запрашивается в рантайме для показа уведомлений о напоминаниях -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Точное срабатывание будильников в Android 13+ / One UI -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- Опциональные разрешения для дублирования в локальный календарь устройства -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+
+    <!-- Восстановление активных напоминаний после перезагрузки устройства -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Для перехода в системные настройки исключения из оптимизации батареи One UI -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="true" />
+
+    <application
+        android:name=".LocalVoiceApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@android:drawable/ic_btn_speak_now"
+        android:label="Локальный Голосовой Календарь"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <!-- Главный экран приложения -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Лёгкое окно быстрой записи (открывается из приложения или виджета) -->
+        <activity
+            android:name=".RecordActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
+
+        <!-- Приёмник срабатывания будильников и действий кнопок уведомления ("Выполнено" / "Отложить на 10 мин") -->
+        <receiver
+            android:name=".alarm.ReminderReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.localvoice.reminder.ACTION_TRIGGER_REMINDER" />
+                <action android:name="com.localvoice.reminder.ACTION_MARK_DONE" />
+                <action android:name="com.localvoice.reminder.ACTION_POSTPONE_10M" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Перерегистрация будильников после перезагрузки -->
+        <receiver
+            android:name=".alarm.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Виджет Jetpack Glance на рабочий стол -->
+        <receiver
+            android:name=".widget.VoiceReminderWidgetReceiver"
+            android:exported="true"
+            android:label="Голосовая заметка / напоминание">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/voice_widget_info" />
+        </receiver>
+
+    </application>
+</manifest>
